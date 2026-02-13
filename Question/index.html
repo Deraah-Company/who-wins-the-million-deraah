@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>صندوق الكنوز - من سيربح المليون</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap');
+
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #000;
+            margin: 0;
+            color: white;
+            overflow: hidden;
+        }
+
+        /* شاشة البداية */
+        #startScreen {
+            position: fixed;
+            inset: 0;
+            background-image: url('0.png');
+            background-size: cover;
+            background-position: center;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+            padding-bottom: 10vh;
+        }
+
+        .start-btn {
+            background: linear-gradient(145deg, #fbbf24, #d97706);
+            color: #000;
+            padding: 20px 60px;
+            font-size: 2rem;
+            font-weight: bold;
+            border-radius: 15px;
+            cursor: pointer;
+            box-shadow: 0 0 30px rgba(251, 191, 36, 0.5);
+            transition: 0.3s;
+            border: 3px solid white;
+        }
+
+        .overlay {
+            background-image: url('1.png');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            height: 100vh;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            overflow-y: auto;
+            position: relative;
+        }
+
+        .treasure-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+            gap: 15px;
+            width: 100%;
+            max-width: 1000px;
+            margin-top: 10px;
+            padding-bottom: 80px;
+        }
+
+        .box {
+            aspect-ratio: 1;
+            background: linear-gradient(145deg, #1e3a8a, #1e1b4b);
+            border: 2px solid #fbbf24;
+            border-radius: 12px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .box.opened {
+            background: #374151;
+            border-color: #6b7280;
+            cursor: default;
+            opacity: 0.6;
+        }
+
+        .box.opened::after {
+            content: '✔️';
+            position: absolute;
+            font-size: 24px;
+        }
+
+        .box-number {
+            font-size: 24px;
+            font-weight: bold;
+            color: #fbbf24;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background-image: url('1.png');
+            background-size: cover;
+            background-position: center;
+            z-index: 100;
+            flex-direction: column;
+            justify-content: flex-end; 
+        }
+
+        .modal-overlay-inner {
+            background: linear-gradient(to top, rgba(0,0,0,1) 40%, rgba(0,0,0,0) 100%);
+            height: 100%;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            padding-bottom: 40px;
+            position: relative;
+        }
+
+        .lifelines-container {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-bottom: 30px;
+            z-index: 10;
+            flex-wrap: wrap;
+        }
+
+        .lifeline-card {
+            background: linear-gradient(145deg, #1e3a8a, #1e1b4b);
+            border: 3px solid #fbbf24;
+            padding: 10px 15px;
+            border-radius: 15px;
+            cursor: pointer;
+            text-align: center;
+            transition: 0.3s;
+            min-width: 120px;
+            font-size: 0.95rem;
+            font-weight: bold;
+        }
+
+        .lifeline-card.used-in-question {
+            opacity: 0.3 !important;
+            filter: grayscale(1);
+            pointer-events: none;
+            border-color: #4b5563;
+        }
+
+        /* --- نافذة الجمهور: موضع علوي --- */
+        #audiencePopup {
+            display: none;
+            position: fixed;
+            top: 20px; /* المسافة من الأعلى */
+            left: 50%;
+            transform: translateX(-50%);
+            background: white;
+            padding: 30px;
+            border-radius: 30px;
+            z-index: 300;
+            box-shadow: 0 0 60px rgba(0,0,0,0.8);
+            border: 6px solid #fbbf24;
+            width: auto;
+            min-width: 650px;
+        }
+
+        .popup-layout {
+            display: flex;
+            flex-direction: row-reverse; /* اليمين لليسار */
+            align-items: center;
+            justify-content: space-between;
+            gap: 40px;
+        }
+
+        /* حاوية التايمر والكتابة في اليمين */
+        .sidebar-right {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            flex: 1;
+        }
+
+        #timerDisplay {
+            font-size: 6rem; 
+            font-weight: bold;
+            color: #ef4444;
+            margin: 0;
+            line-height: 1;
+        }
+
+        #audienceMsg {
+            color: black;
+            font-size: 1.8rem;
+            font-weight: bold;
+            margin-top: 10px;
+            white-space: nowrap;
+        }
+
+        /* حاوية صورة الكيو ار في اليسار */
+        .qr-container {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+        }
+
+        #qrImage {
+            width: 320px;
+            height: auto;
+            border: 2px solid #ddd;
+            border-radius: 15px;
+        }
+
+        .small-logo {
+            position: fixed;
+            bottom: 10px;
+            left: 10px;
+            width: 50px;
+            height: auto;
+            z-index: 2000;
+            opacity: 0.8;
+            pointer-events: none;
+        }
+
+        .question-section {
+            width: 100%;
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 0 20px;
+            position: relative;
+        }
+
+        .question-frame {
+            background: linear-gradient(to bottom, #1e3a8a, #000000);
+            border: 2px solid #ffffff;
+            padding: 20px 50px;
+            margin-bottom: 25px;
+            clip-path: polygon(5% 0%, 95% 0%, 100% 50%, 95% 100%, 5% 100%, 0% 50%);
+            text-align: center;
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .option-frame {
+            background: linear-gradient(to bottom, #1e3a8a, #000000);
+            border: 1px solid #ffffffaa;
+            padding: 12px 30px;
+            clip-path: polygon(8% 0%, 92% 0%, 100% 50%, 92% 100%, 8% 100%, 0% 50%);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            font-size: 1.1rem;
+            font-weight: bold;
+            transition: background 0.2s;
+        }
+
+        .option-frame.hidden-opt { visibility: hidden; }
+        .option-frame.correct { background: linear-gradient(to bottom, #16a34a, #064e3b) !important; }
+        .option-frame.wrong { background: linear-gradient(to bottom, #dc2626, #7f1d1d) !important; }
+
+        .next-question-btn {
+            display: none;
+            background: #fbbf24;
+            color: #000;
+            padding: 15px 40px;
+            font-weight: bold;
+            border-radius: 5px;
+            margin: 20px auto 0;
+            cursor: pointer;
+            text-align: center;
+            width: fit-content;
+        }
+
+        .reset-btn {
+            background-color: #ef4444;
+            color: white;
+            padding: 10px 25px;
+            border-radius: 30px;
+            margin-top: 20px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        @media (max-width: 768px) {
+            #audiencePopup { min-width: 90vw; top: 10px; }
+            .popup-layout { flex-direction: column-reverse; }
+            #timerDisplay { font-size: 4rem; }
+            #qrImage { width: 220px; }
+        }
+    </style>
+</head>
+<body>
+
+    <img src="11.png" class="small-logo" alt="Logo">
+
+    <!-- شاشة البداية -->
+    <div id="startScreen">
+        <audio id="audio_init" src="1.mp3" autoplay></audio>
+        <div class="start-btn" onclick="startGame()">ابدأ اللعبة</div>
+    </div>
+
+    <!-- الأصوات -->
+    <audio id="audio_main" src="3.mp3"></audio>
+    <audio id="audio_question" src="6.mp3"></audio>
+    <audio id="audio_correct" src="4.mp3"></audio>
+    <audio id="audio_wrong" src="5.mp3"></audio>
+    <audio id="audio_friend" src="7.mp3"></audio>
+    <audio id="audio_audience" src="8.mp3"></audio>
+
+    <!-- الشاشة الرئيسية -->
+    <div id="mainScreen" class="overlay">
+        <div id="grid" class="treasure-grid"></div>
+        <button onclick="resetGame()" class="reset-btn">إعادة ضبط الصناديق</button>
+    </div>
+
+    <!-- نافذة الجمهور في الأعلى -->
+    <div id="audiencePopup">
+        <div class="popup-layout">
+            <!-- اليمين: التايمر وفوق الكتابة -->
+            <div class="sidebar-right">
+                <div id="timerDisplay">30</div>
+                <p id="audienceMsg">امسح الـ QR للتصويت</p>
+            </div>
+            <!-- اليسار: صورة الكيو ار رقم 10 -->
+            <div class="qr-container">
+                <img src="10.png" id="qrImage" alt="QR Code">
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة السؤال -->
+    <div id="questionModal" class="modal">
+        <div class="modal-overlay-inner">
+            <div class="lifelines-container">
+                <div id="btn-friend" class="lifeline-card" onclick="useFriend()">
+                    <span>📞 صديق</span>
+                </div>
+                <div id="btn-fifty" class="lifeline-card" onclick="useFiftyFifty()">
+                    <span>✂️ حذف إجابتين</span>
+                </div>
+                <div id="btn-audience" class="lifeline-card" onclick="useAudience()">
+                    <span>👥 جمهور</span>
+                </div>
+                <div id="btn-change" class="lifeline-card" onclick="useChangeQuestion()">
+                    <span>🔄 تغيير السؤال</span>
+                </div>
+            </div>
+
+            <div class="question-section">
+                <div class="question-frame">
+                    <h2 id="questionText" class="text-xl md:text-3xl font-bold text-white"></h2>
+                </div>
+                <div id="optionsContainer" class="options-grid"></div>
+                <div id="nextBtn" class="next-question-btn" onclick="closeModal()">السؤال التالي</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const questionsData = [
+            { q: "مَنْ كَانَ الوَجْهُ الإِعْلَانِيُّ لِحَمْلَةِ (رُوبَاسْت) الأَخِيرَةِ مَعَ دِرْعَه؟", a: ["هِيرْفِي رِينِارد", "جِيسُوس", "كَارْلُو أَنْشِيلُوتِي", "إِنْزَاغِي"], r: 0 },
+            { q: "كَمْ كَانَتْ نَتِيجَةُ فَوْزِ السُّعُودِيَّةِ عَلَى الأَرْجَنْتِينِ فِي كَأْسِ العَالَمِ 2022؟", a: ["1-0", "2_1", "3 _ 1", "2-0"], r: 1 },
+            { q: "مَنْ هُوَ مُؤَسِّسُ شَرِكَةِ مَايْكْرُوسُوفْت؟", a: ["سِتِيف جُوبْز", "بِيل جِيْتس", "مَارك زُوكِربِيرغ", "إِيلُون مَاسك"], r: 1 },
+            { q: "مَا هِيَ أَصْغَرُ قَارَّةٍ فِي العَالَمِ؟", a: ["أُورُوبَّا", "أُسْتُرَالِيَا", "أَفْرِيقِيَا", "أَمْرِيكَا الجَنُوبِيَّة"], r: 1 },
+            { q: "مَنْ هُوَ مُخْتَرِعُ المِصْبَاحِ الكَهْرُبَائِيِّ؟", a: ["نِيُوتُن", "تُومَاس إِدِيسُون", "أَيْنْشَتَاين", "جِرَاهَام بِيل"], r: 1 },
+            { q: "مَا هِيَ أَكْبَرُ دَوْلَةٍ فِي العَالَمِ مِنْ حَيْثُ المِسَاحَةِ؟", a: ["الصِّينُ", "أَمْرِيكَا", "كَنَدَا", "رُوسِيَا"], r: 3 },
+            { q: "مَضِيقُ جَبَلِ طَارِقٍ يَفْصِلُ بَيْنَ؟", a: ["آسْيَا وَأُورُوبَّا", "أَفْرِيقِيَا وَأُورُوبَّا", "أَمْرِيكَا وَأُورُوبَّا", "آسْيَا وَأَفْرِيقَا"], r: 1 },
+            { q: "مَا هِيَ عَاصِمَةُ كَنَدَا؟", a: ["تُورُونْتُو", "فَانْكُوفَر", "مُونْتِرِيَال", "أُوتَاوَا"], r: 3 },
+            { q: "أَيُّ مِنَ التَّالِي يُعْتَبَرُ أَطْوَلَ نَهْرٍ فِي العَالَمِ؟", a: ["نَهْرُ الأَمَازُون", "نَهْرُ النِّيل", "نَهْرُ اليَانْغِتْسِي", "نَهْرُ المِسِيسِيبِي"], r: 1 },
+            { q: "أَيُّ مِنْ هَذِهِ الكَوَاكِبِ يُعْرَفُ بِالكَوْكَبِ الأَحْمَرِ؟", a: ["الزُّهَرَةُ", "عُطَارِدُ", "المُشْتَرِي", "المَرِّيخُ"], r: 3 },
+            { q: "أَيُّ مِنْ هَذِهِ المُدُنِ تُعْرَفُ بِـ 'مَدِينَةِ الوُرُودِ'؟", a: ["الرِّيَاضُ", "الطَّائِفُ", "جُدَّةُ", "أَبْهَا"], r: 1 },
+            { q: "أَيُّ مِنْ هَذِهِ الجَامِعَاتِ تُعْتَبَرُ أَقْدَمَ جَامِعَةٍ فِي المَمْلَكَةِ؟", a: ["جَامِعَةُ المَلِكِ سُعُود", "جَامِعَةُ المَلِكِ عَبْدِ العَزِيزِ", "جَامِعَةُ الإِمَامِ مُحَمَّدِ بْنِ سُعُود", "جَامِعَةُ أُمِّ القُرَى"], r: 0 },
+            { q: "مَنْ هُوَ أَوَّلُ رَائِدِ فَضَاءٍ عَرَبِيٍّ مُسْلِمٍ؟", a: ["هَزَّاعُ المَنْصُورِيُّ", "سُلْطَانُ بْنُ سَلْمَان", "مُحَمَّدُ فَارِس", "عَبْدُ اللهِ السُّلَمِيُّ"], r: 1 },
+            { q: "أَيْنَ يَقَعُ 'سُوقُ عُكَاظ' التَّارِيخِيُّ؟", a: ["شَمَالُ الرِّيَاضِ", "شَمَالُ الطَّائِفِ", "جَنُوبُ مَكَّةَ", "شَرْقُ المَدِينَةِ"], r: 1 },
+            { q: "تَشْتَهِرُ مِنْطَقَةُ الأَحْسَاءِ بِكَوْنِهَا أَكْبَرُ وَاحَةٍ لِـ... فِي العَالَمِ؟", a: ["الزَّيْتُونِ", "النَّخِيلِ", "القَمْحِ", "الوَرْدِ"], r: 1 },
+            { q: "كَمْ مَرَّةً حَقَّقَ المُنْتَخَبُ السُّعُودِيُّ كَأْسَ آسْيَا؟", a: ["مَرَّةً وَاحِدَةً", "مَرَّتَيْنِ", "ثَلَاثَ مَرَّاتٍ", "أَرْبَعَ مَرَّاتٍ"], r: 2 },
+            { q: "المَمْلَكَةُ العَرَبِيَّةُ السُّعُودِيَّةُ هِيَ الدَّوْلَةُ الَّتِي سَتَسْتَضِيفُ كَأْسَ العَالَمِ عَامَ؟", a: ["2032", "2034", "2036", "2038"], r: 1 },
+            { q: "أَيُّ مِنَ التَّالِي يُعَدُّ أَعْلَى قِمَّةٍ جَبَلِيَّةٍ فِي السُّعُودِيَّةِ؟", a: ["جَبَلُ أُحُد", "جَبَلُ طُوَيْق", "جَبَلُ السَّوْدَةِ", "جَبَلُ القَارَةِ"], r: 2 },
+            { q: "مَا هُوَ النَّادِي السُّعُودِيُّ الَّذِي يُلَقَّبُ بِـ 'العَالَمِيِّ'؟", a: ["الهِلَالُ", "أَهْلِيُّ", "النَّصْرُ", "الاتِّحَادُ"], r: 2 },
+            { q: "لَاعِبٌ سُعُودِيٌّ سَجَّلَ هَدَفاً شَهِيراً فِي كَأْسِ العَالَمِ 1994 ضِدَّ بَلْجِيكَا؟", a: ["سَامِي الجَابِر", "سَعِيدُ العُوَيْرَان", "مَاجِدُ عَبْدِ اللهِ", "حَمْزَةُ صَالِح"], r: 1 },
+            { q: "مَا هِيَ السُّورَةُ الَّتِي تُسَمَّى 'قَلْبَ القُرْآنِ'؟", a: ["سُورَةُ البَقَرَةِ", "سُورَةُ الكَهْفِ", "سُورَةُ الفَاتِحَةِ", "سُورَةُ يس"], r: 3 },
+            { q: "مَا هُوَ اسْمُ زَوْجَةِ فِرْعَوْنَ؟", a: ["مَرْيَمُ", "آسِيَا", "خَدِيجَةُ", "حَفْصَةُ"], r: 1 },
+            { q: "مَا هِيَ أَوَّلُ مَعْرَكَةٍ فِي الإِسْلَامِ؟", a: ["بَدْرٌ", "حُنَيْنٌ", "أُحُدٌ", "الخَنْدَقُ"], r: 0 },
+            { q: "مَا هِيَ السُّورَةُ الَّتِي وَرَدَتْ فِيهَا قِصَّةُ أَصْحَابِ الأُخْدُودِ؟", a: ["سُورَةُ الكَهْفِ", "سُورَةُ البُرُوجِ", "سُورَةُ الحِجْرِ", "سُورَةُ النَّحْلِ"], r: 1 },
+            { q: "مَا هِيَ السُّورَةُ الوَحِيدَةُ الَّتِي لَا تَبْدَأُ بِـ 'بِسْمِ اللهِ الرَّحْمَنِ الرَّحِيمِ'؟", a: ["سُورَةُ الأَنْفَالِ", "سُورَةُ التَّوْبَةِ", "سُورَةُ المُلْكِ", "سُورَةُ النِّسَاءِ"], r: 1 },
+            { q: "مَاكِينَاتُ السَّاعَاتِ الرِّجَالِيِّ مِنْ دِرْعَة مَصْنُوعَةٌ فِي؟", a: ["اليَابَانِ", "أَلْمَانِيَا", "سُوِيسْرَا", "أَمْرِيكَا"], r: 0 },
+            { q: "نَظَّارَاتُ مَارْكَةِ بْرَاود صُنِعَتْ فِي؟", a: ["إِيطَالِيَا", "أَمْرِيكَا", "أَلْمَانِيَا", "تَايْوَان"], r: 0 },
+            { q: "فِي أَيِّ عَامٍ حَصَلَتْ دِرْعَه عَلَى شَهَادَةِ ISO 9001 لِأَوَّلِ مَرَّةٍ؟", a: ["2005", "2006", "2007", "2008"], r: 3 },
+            { q: "حَصَلَتْ شَرِكَةُ دِرْعَه عَلَى جَائِزَةِ النَّجْمَةِ الدَّوْلِيَّةِ - بَارِيس فِي عَامِ؟", a: ["2014", "2015", "2016", "2017"], r: 2 },
+            { q: "حَصَلَتْ شَرِكَةُ دِرْعَه عَلَى جَائِزَةِ النَّجْمَةِ الدَّوْلِيَّةِ لِلْجَوْدَةِ فِي جِنِيف عَامَ؟", a: ["2015", "2017", "2018", "2014"], r: 1 }
+        ];
+
+        let openedBoxes = JSON.parse(localStorage.getItem('openedBoxes')) || [];
+        let isAnswered = false;
+        let timerInterval;
+        let currentActiveBox = null;
+
+        function startGame() {
+            document.getElementById('audio_init').pause();
+            document.getElementById('startScreen').style.display = 'none';
+            document.getElementById('mainScreen').style.display = 'flex';
+            const audio_main = document.getElementById('audio_main');
+            audio_main.currentTime = 0;
+            audio_main.play().catch(()=>{});
+            initGrid();
+        }
+
+        function initGrid() {
+            const grid = document.getElementById('grid');
+            grid.innerHTML = '';
+            for (let i = 1; i <= 30; i++) {
+                const isOpened = openedBoxes.includes(i);
+                const box = document.createElement('div');
+                box.className = `box ${isOpened ? 'opened' : ''}`;
+                box.innerHTML = `<span class="box-number">${i}</span>`;
+                box.onclick = () => { if (!openedBoxes.includes(i)) openQuestion(i); };
+                grid.appendChild(box);
+            }
+        }
+
+        function openQuestion(id) {
+            isAnswered = false;
+            currentActiveBox = id;
+            document.getElementById('nextBtn').style.display = 'none';
+            document.getElementById('audiencePopup').style.display = 'none';
+            
+            document.querySelectorAll('.lifeline-card').forEach(card => card.classList.remove('used-in-question'));
+
+            const qData = questionsData[id - 1];
+            document.getElementById('questionText').innerText = qData.q;
+            const container = document.getElementById('optionsContainer');
+            container.innerHTML = '';
+            
+            document.getElementById('audio_main').pause();
+            const audio_q = document.getElementById('audio_question');
+            audio_q.currentTime = 0;
+            audio_q.play().catch(()=>{});
+
+            const prefixes = ['1 -', '2 -', '3 -', '4 -'];
+            qData.a.forEach((opt, idx) => {
+                const btn = document.createElement('div');
+                btn.className = 'option-frame text-white';
+                btn.id = `opt-${idx}`;
+                btn.innerHTML = `<span class="text-yellow-400 ml-4">${prefixes[idx]}</span> <span>${opt}</span>`;
+                btn.onclick = () => { if (!isAnswered) checkAnswer(id, idx, btn); };
+                container.appendChild(btn);
+            });
+
+            document.getElementById('questionModal').style.display = 'flex';
+        }
+
+        function checkAnswer(id, selectedIdx, element) {
+            isAnswered = true;
+            stopTimer();
+            const qData = questionsData[id - 1];
+            document.getElementById('audio_question').pause();
+            
+            if (selectedIdx === qData.r) {
+                element.classList.add('correct');
+                document.getElementById('audio_correct').play();
+            } else {
+                element.classList.add('wrong');
+                document.getElementById('audio_wrong').play();
+                document.getElementById(`opt-${qData.r}`).classList.add('correct');
+            }
+
+            markBoxAsOpened(id);
+            document.getElementById('nextBtn').style.display = 'block';
+            document.querySelectorAll('.lifeline-card').forEach(card => card.classList.add('used-in-question'));
+        }
+
+        function markBoxAsOpened(id) {
+            if (!openedBoxes.includes(id)) {
+                openedBoxes.push(id);
+                localStorage.setItem('openedBoxes', JSON.stringify(openedBoxes));
+            }
+        }
+
+        function useChangeQuestion() {
+            if (isAnswered) return;
+            markBoxAsOpened(currentActiveBox);
+            closeModal();
+        }
+
+        function useFriend() {
+            if (isAnswered) return;
+            document.getElementById('btn-friend').classList.add('used-in-question');
+            document.getElementById('audio_friend').play();
+            
+            document.getElementById('audiencePopup').style.display = 'block';
+            document.getElementById('qrImage').parentElement.style.display = 'none'; 
+            document.getElementById('audienceMsg').innerText = "جاري الاتصال بصديق...";
+            startTimer();
+        }
+
+        function useAudience() {
+            if (isAnswered) return;
+            document.getElementById('btn-audience').classList.add('used-in-question');
+            document.getElementById('audio_audience').play();
+            
+            document.getElementById('audiencePopup').style.display = 'block';
+            document.getElementById('qrImage').parentElement.style.display = 'flex';
+            document.getElementById('audienceMsg').innerText = "امسح الـ QR للتصويت";
+            startTimer();
+        }
+
+        function useFiftyFifty() {
+            if (isAnswered) return;
+            document.getElementById('btn-fifty').classList.add('used-in-question');
+            const qText = document.getElementById('questionText').innerText;
+            const currentQ = questionsData.find(q => q.q === qText);
+            let wrongIdxs = [0,1,2,3].filter(i => i !== currentQ.r);
+            wrongIdxs.sort(() => Math.random() - 0.5);
+            document.getElementById(`opt-${wrongIdxs[0]}`).classList.add('hidden-opt');
+            document.getElementById(`opt-${wrongIdxs[1]}`).classList.add('hidden-opt');
+        }
+
+        function startTimer() {
+            const display = document.getElementById('timerDisplay');
+            let timeLeft = 30;
+            display.innerText = timeLeft;
+            clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                display.innerText = timeLeft;
+                if (timeLeft <= 0) stopTimer();
+            }, 1000);
+        }
+
+        function stopTimer() {
+            clearInterval(timerInterval);
+            document.getElementById('audiencePopup').style.display = 'none';
+        }
+
+        function closeModal() {
+            stopTimer();
+            document.getElementById('questionModal').style.display = 'none';
+            document.getElementById('audio_friend').pause();
+            document.getElementById('audio_audience').pause();
+            document.getElementById('audio_question').pause();
+            initGrid();
+            document.getElementById('audio_main').play();
+        }
+
+        function resetGame() {
+            if (confirm('تصفير اللعبة بالكامل؟')) {
+                openedBoxes = [];
+                localStorage.removeItem('openedBoxes');
+                location.reload();
+            }
+        }
+    </script>
+</body>
+</html>
