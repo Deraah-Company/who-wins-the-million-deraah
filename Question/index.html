@@ -20,7 +20,7 @@
         #startScreen {
             position: fixed;
             inset: 0;
-            background-image: url('0.png');
+            background-image: url('0.png?v=2');
             background-size: cover;
             background-position: center;
             z-index: 1000;
@@ -58,11 +58,10 @@
         }
 
         .start-logo {
-            width: clamp(68px, 11vh, 100px);
-            height: clamp(68px, 11vh, 100px);
+            height: clamp(78px, 12.5vh, 112px);
+            width: auto;
             object-fit: contain;
-            border-radius: 14px;
-            box-shadow: 0 6px 24px rgba(0, 0, 0, 0.55);
+            filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.7));
             pointer-events: none;
         }
 
@@ -263,12 +262,12 @@
             position: fixed;
             bottom: 10px;
             left: 10px;
-            width: 50px;
+            width: 54px;
             height: auto;
             z-index: 2000;
-            opacity: 0.9;
+            opacity: 0.95;
             pointer-events: none;
-            border-radius: 8px;
+            filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.6));
         }
 
         .question-section {
@@ -352,14 +351,14 @@
 </head>
 <body>
 
-    <img src="11.png" id="cornerLogo" class="small-logo" alt="شعار درعه">
+    <img src="11.png?v=2" id="cornerLogo" class="small-logo" alt="شعار درعه">
 
     <!-- شاشة البداية -->
     <div id="startScreen">
         <audio id="audio_init" src="1.mp3" autoplay></audio>
         <div class="start-actions">
             <div class="start-btn" onclick="startGame()">ابدأ اللعبة</div>
-            <img src="11.png" class="start-logo" alt="شعار درعه">
+            <img src="11.png?v=2" class="start-logo" alt="شعار درعه">
         </div>
     </div>
 
